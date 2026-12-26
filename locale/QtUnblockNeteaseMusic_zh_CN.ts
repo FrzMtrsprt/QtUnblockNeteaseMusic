@@ -279,6 +279,22 @@ Please run QtUnblockNeteaseMusic as Administrator from context menu.</source>
         <source>Unable to read CA certificate.</source>
         <translation>无法读取证书。</translation>
     </message>
+    <message>
+        <source>Removed %1 old root certificate(s) in total.</source>
+        <translation>共移除了 %1 张旧根证书。</translation>
+    </message>
+    <message>
+        <source>Some old root certificates could not be removed.</source>
+        <translation>部分旧根证书未能移除。</translation>
+    </message>
+    <message>
+        <source>Unable to open %1: %2</source>
+        <translation>无法打开 %1：%2</translation>
+    </message>
+    <message>
+        <source>Failed to delete %1 from %2: %3</source>
+        <translation>从 %2 删除 %1 失败：%3</translation>
+    </message>
 </context>
 <context>
     <name>Server</name>
@@ -342,6 +358,14 @@ Please change the arguments or check port usage and try again.</source>
         <source>Please select the certificate to install.</source>
         <translation>请选择要安装的证书。</translation>
     </message>
+    <message>
+        <source>Also remove old root certificates</source>
+        <translation>同时删除旧版根证书</translation>
+    </message>
+    <message>
+        <source>After installing the new certificate, remove historical UnblockNeteaseMusic root certificates from LocalMachine and CurrentUser root stores.</source>
+        <translation>安装新证书后，从本机（LocalMachine）和当前用户（CurrentUser）根证书存储中删除历史 UnblockNeteaseMusic 根证书。</translation>
+    </message>
 </context>
 <context>
     <name>WizardPage2</name>
@@ -387,6 +411,10 @@ Please change the arguments or check port usage and try again.</source>
     <message>
         <source>The certificate could not be added to the root certificate store.</source>
         <translation>证书无法被添加至根证书存储中。</translation>
+    </message>
+    <message>
+        <source>The new certificate was installed, but some old certificates could not be removed.</source>
+        <translation>新证书已安装，但部分旧证书未能删除。</translation>
     </message>
 </context>
 </TS>

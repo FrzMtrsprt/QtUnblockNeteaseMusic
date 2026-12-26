@@ -2,6 +2,7 @@
 
 #include <QFile>
 #include <QProcess>
+#include <QStringList>
 
 #include <Windows.h>
 #include <ShlObj.h>
@@ -157,6 +158,7 @@ bool WinUtils::isSystemProxy(const QString &address)
     options[0].dwOption = INTERNET_PER_CONN_FLAGS;
     options[1].dwOption = INTERNET_PER_CONN_PROXY_SERVER;
 
+    bool result = false;
     if (InternetQueryOptionW(NULL, INTERNET_OPTION_PER_CONNECTION_OPTION,
                              &optionList, &optionList.dwSize))
     {
@@ -164,17 +166,18 @@ bool WinUtils::isSystemProxy(const QString &address)
         const int length = address.toWCharArray(proxy_server);
         proxy_server[length] = L'\0';
 
-        if (options[0].Value.dwValue & PROXY_TYPE_PROXY &&
-            lstrcmpW(options[1].Value.pszValue, proxy_server) == 0)
-        {
-            return true;
-        }
+        result = (options[0].Value.dwValue & PROXY_TYPE_PROXY) &&
+                 options[1].Value.pszValue != nullptr &&
+                 lstrcmpW(options[1].Value.pszValue, proxy_server) == 0;
     }
     else
     {
         qWarning("%s: Unable to get system proxy.", __FUNCTION__);
     }
-    return false;
+
+    // pszValue is allocated by InternetQueryOption and must be freed with GlobalFree
+    GlobalFree(options[1].Value.pszValue);
+    return result;
 }
 
 // Check if current user is administrator
@@ -244,6 +247,76 @@ std::tuple<bool, QString, QString> WinUtils::installCA(const QString &caPath)
 
     CertCloseStore(hStore, 0);
     return {true, QObject::tr("The certificate is installed."), QString()};
+}
+
+// Remove historical UnblockNeteaseMusic root CAs by SHA-1 thumbprint
+std::tuple<bool, QString, QString> WinUtils::removeOldCAs()
+{
+    static const char *const oldThumbprints[] = {
+        "34682E5295AD64D4EE5AB90CB0BD83EFC4C79B95", // 2019-03 UnblockNeteaseMusic Proxy CA
+        "B10703A5F07392F389B0878F71399AD14B13BC99", // 2019-05 O=GitHub.com @nondanee
+        "0DFCC87E93413D08FD10D1612B52B06FDA3199AE", // 2021-04 O=1715173329
+        "7D3EA9D87EA2F2600FCCE237AA8989B8805549DC", // 2022-04 O=nobody
+    };
+    const DWORD locations[] = {
+        CERT_SYSTEM_STORE_LOCAL_MACHINE,
+        CERT_SYSTEM_STORE_CURRENT_USER,
+    };
+
+    bool allOk = true;
+    int numRemoved = 0;
+    QStringList errorLines;
+
+    for (const DWORD location : locations)
+    {
+        const QString storeName = location == CERT_SYSTEM_STORE_LOCAL_MACHINE
+                                      ? u"LocalMachine\\Root"_s
+                                      : u"CurrentUser\\Root"_s;
+        HCERTSTORE hStore = CertOpenStore(
+            CERT_STORE_PROV_SYSTEM, X509_ASN_ENCODING, NULL,
+            location, L"ROOT");
+        if (!hStore)
+        {
+            allOk = false;
+            errorLines << QObject::tr("Unable to open %1: %2")
+                              .arg(storeName, getErrorMessage());
+            continue;
+        }
+
+        for (const char *thumbprint : oldThumbprints)
+        {
+            QByteArray sha1 = QByteArray::fromHex(thumbprint);
+            CRYPT_HASH_BLOB hashBlob{
+                static_cast<DWORD>(sha1.size()),
+                reinterpret_cast<BYTE *>(sha1.data())};
+
+            while (PCCERT_CONTEXT pCert = CertFindCertificateInStore(
+                       hStore, X509_ASN_ENCODING | PKCS_7_ASN_ENCODING,
+                       0, CERT_FIND_SHA1_HASH, &hashBlob, NULL))
+            {
+                if (CertDeleteCertificateFromStore(pCert))
+                {
+                    ++numRemoved;
+                }
+                else
+                {
+                    allOk = false;
+                    errorLines << QObject::tr("Failed to delete %1 from %2: %3")
+                                      .arg(QString::fromLatin1(thumbprint),
+                                           storeName, getErrorMessage());
+                    // pCert has been freed even on failure; stop searching this thumbprint
+                    break;
+                }
+            }
+        }
+
+        CertCloseStore(hStore, 0);
+    }
+
+    const QString summary = allOk
+                                ? QObject::tr("Removed %1 old root certificate(s) in total.").arg(numRemoved)
+                                : QObject::tr("Some old root certificates could not be removed.");
+    return {allOk, summary, errorLines.join(u'\n')};
 }
 
 QString WinUtils::getErrorMessage()

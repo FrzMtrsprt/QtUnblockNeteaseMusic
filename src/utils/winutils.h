@@ -15,6 +15,7 @@ public:
     static bool isSystemProxy(const QString &address);
     static bool isAdmin();
     static std::tuple<bool, QString, QString> installCA(const QString &caPath);
+    static std::tuple<bool, QString, QString> removeOldCAs();
 
 private:
     static bool setVisualStyleToWindow(const HWND &hWnd, const bool &enable);

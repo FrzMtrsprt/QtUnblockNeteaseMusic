@@ -6,6 +6,7 @@
 
 #include <QBoxLayout>
 #include <QButtonGroup>
+#include <QCheckBox>
 #include <QCommandLinkButton>
 #include <QFileDialog>
 #include <QGroupBox>
@@ -37,6 +38,13 @@ WizardPage1::WizardPage1(QWidget *parent)
     QVBoxLayout *vboxLayout = new QVBoxLayout(this);
     vboxLayout->addWidget(unmCommand);
     vboxLayout->addWidget(otherCommand);
+
+    QCheckBox *removeOldCaCheck = new QCheckBox(this);
+    removeOldCaCheck->setText(tr("Also remove old root certificates"));
+    removeOldCaCheck->setToolTip(tr("After installing the new certificate, remove historical UnblockNeteaseMusic root certificates from LocalMachine and CurrentUser root stores."));
+    removeOldCaCheck->setChecked(false);
+    vboxLayout->addWidget(removeOldCaCheck);
+    registerField(u"removeOldCA"_s, removeOldCaCheck);
 
     setLayout(vboxLayout);
     setTitle(tr("Select certificate"));
@@ -173,13 +181,31 @@ void WizardPage3::initializePage()
 {
     qDebug() << "Installing certificate " + field(u"fileName"_s).toString();
 #ifdef Q_OS_WIN
-    const auto [succeed, error, detail] = WinUtils::installCA(field(u"fileName"_s).toString());
+    auto [succeed, message, detail] = WinUtils::installCA(field(u"fileName"_s).toString());
 #else
-    const auto [succeed, error, detail] = std::make_tuple(false, u"Unsupported"_s, QString());
+    auto [succeed, message, detail] = std::make_tuple(false, u"Unsupported"_s, QString());
 #endif
     setTitle(succeed ? tr("Install succeeded") : tr("Install failed"));
     setSubTitle(succeed ? tr("The certificate has been added to the root certificate store.")
                         : tr("The certificate could not be added to the root certificate store."));
-    findChild<QLabel *>(u"errorLabel"_s)->setText(error);
+
+#ifdef Q_OS_WIN
+    if (succeed && field(u"removeOldCA"_s).toBool())
+    {
+        const auto [removeOk, removeMessage, removeDetail] = WinUtils::removeOldCAs();
+        if (!removeOk)
+        {
+            setSubTitle(tr("The new certificate was installed, but some old certificates could not be removed."));
+        }
+        message.append(u"\n"_s).append(removeMessage);
+        if (!removeDetail.isEmpty())
+            if (!detail.isEmpty())
+                detail.append(u"\n\n"_s).append(removeDetail);
+            else
+                detail = removeDetail;
+    }
+#endif
+
+    findChild<QLabel *>(u"errorLabel"_s)->setText(message);
     findChild<QLabel *>(u"detailsEdit"_s)->setText(detail);
 }
