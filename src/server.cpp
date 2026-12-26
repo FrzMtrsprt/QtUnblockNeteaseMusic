@@ -3,10 +3,6 @@
 #include <QDir>
 #include <QMessageBox>
 
-#ifdef Q_OS_WIN
-#include "utils/winutils.h"
-#endif
-
 using namespace Qt::StringLiterals;
 
 Server::Server(Config *config)

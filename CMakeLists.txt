@@ -36,12 +36,16 @@ file(GLOB APP_SOURCES
 )
 source_group("Source Files" FILES ${APP_SOURCES})
 
-if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
-    set(UTILS_SOURCES
-        "src/utils/winutils.cpp"
-    )
-    source_group("Source Files" FILES ${UTILS_SOURCES})
+set(PLATFORM_SOURCES
+    "src/platform/platform.cpp"
+)
 
+if(WIN32)
+    list(APPEND PLATFORM_SOURCES "src/platform/windowsplatform.cpp")
+endif()
+source_group("Source Files" FILES ${PLATFORM_SOURCES})
+
+if(WIN32)
     set(RESOURCES
         "res/QtUnblockNeteaseMusic.rc"
     )
@@ -51,7 +55,7 @@ endif()
 qt_add_executable(QtUnblockNeteaseMusic
     MANUAL_FINALIZATION
     ${APP_SOURCES}
-    ${UTILS_SOURCES}
+    ${PLATFORM_SOURCES}
     ${RESOURCES}
 )
 
@@ -80,7 +84,7 @@ target_link_libraries(QtUnblockNeteaseMusic PRIVATE
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
     target_link_libraries(QtUnblockNeteaseMusic PRIVATE
-        crypt32 uxtheme wininet
+        crypt32 shlwapi uxtheme wininet
     )
 endif()
 

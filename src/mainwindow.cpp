@@ -1,6 +1,7 @@
 #include "mainwindow.h"
 #include "./ui_mainwindow.h"
 #include "configdialog.h"
+#include "platform/platform.h"
 #include "version.h"
 #include "wizardpages.h"
 
@@ -13,10 +14,6 @@
 #include <QStyleFactory>
 #include <QTimer>
 
-#ifdef Q_OS_WIN
-#include "utils/winutils.h"
-#endif
-
 using namespace Qt::StringLiterals;
 
 MainWindow::MainWindow(Config *config)
@@ -24,13 +21,7 @@ MainWindow::MainWindow(Config *config)
       config(config), statusLabel(new QLabel)
 {
     ui->setupUi(this);
-#ifdef Q_OS_WIN
-    QFont font = QFont(u"Consolas"_s);
-    font.setStyleHint(QFont::TypeWriter);
-#else
-    QFont font = QFontDatabase::systemFont(QFontDatabase::FixedFont);
-#endif
-    ui->outText->setFont(font);
+    ui->outText->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
 
     // connect MainWindow signals
     connect(ui->actionInstallCA, &QAction::triggered, this, &MainWindow::on_installCA);
@@ -68,9 +59,7 @@ void MainWindow::setTheme(const QString &theme)
     QStyle *style = QStyleFactory::create(theme);
     if (style)
     {
-#ifdef Q_OS_WIN
-        WinUtils::setWindowFrame(winId(), style);
-#endif
+        Platform::instance().polishWindowFrame(winId(), style);
         QApplication::setStyle(style);
         QStringList({u"macOS"_s, u"windows11"_s, u"windowsvista"_s}).contains(theme)
             // Do not set palette for native styles
@@ -81,12 +70,9 @@ void MainWindow::setTheme(const QString &theme)
 
 bool MainWindow::setProxy(const bool &enable)
 {
-    const QString address = config->params[Param::Address].value<QString>();
-    const QString port = config->params[Param::Port].value<QString>().split(u':')[0];
-    bool ok = false;
-#ifdef Q_OS_WIN
-    ok = WinUtils::setSystemProxy(enable, address + u':' + port);
-#endif
+    const QString host = config->params[Param::Address].value<QString>();
+    const quint16 port = config->params[Param::Port].value<QString>().split(u':')[0].toUShort();
+    const bool ok = Platform::instance().setSystemProxy(enable, host, port);
     if (!ok)
     {
         ui->proxyCheckBox->setChecked(isProxy());
@@ -109,13 +95,9 @@ bool MainWindow::setProxy(const bool &enable)
 
 bool MainWindow::isProxy()
 {
-    const QString address = config->params[Param::Address].value<QString>();
-    const QString port = config->params[Param::Port].value<QString>().split(u':')[0];
-    bool isProxy = false;
-#ifdef Q_OS_WIN
-    isProxy = WinUtils::isSystemProxy(address + u':' + port);
-#endif
-    return isProxy;
+    const QString host = config->params[Param::Address].value<QString>();
+    const quint16 port = config->params[Param::Port].value<QString>().split(u':')[0].toUShort();
+    return Platform::instance().isSystemProxy(host, port);
 }
 
 void MainWindow::gotUpdateStatus(const bool &isNewVersion, const QString &version, const QString &openUrl)
@@ -166,23 +148,18 @@ void MainWindow::on_serverErr(const QString &message)
     errorDlg->setText(text);
     errorDlg->setDetailedText(message);
     errorDlg->setIcon(QMessageBox::Warning);
-#ifdef Q_OS_WIN
-    WinUtils::setWindowFrame(errorDlg->winId(), errorDlg->style());
-#endif
+    Platform::instance().polishWindowFrame(errorDlg->winId(), errorDlg->style());
     errorDlg->exec();
 }
 
 void MainWindow::on_installCA()
 {
-#ifdef Q_OS_WIN
-    if (!WinUtils::isAdmin())
+    const PlatformResult checkResult = Platform::instance().canInstallCertificate();
+    if (!checkResult.ok)
     {
-        QMessageBox::warning(this, tr("Access denied"),
-                             tr("Please run QtUnblockNeteaseMusic as "
-                                "Administrator from context menu."));
+        QMessageBox::warning(this, tr("Access denied"), checkResult.message);
         return;
     }
-#endif
 
     QWizard *wizard = new QWizard(this);
     wizard->addPage(new WizardPage1(wizard));
@@ -326,10 +303,8 @@ void MainWindow::updateSettings()
 
 void MainWindow::applySettings()
 {
-#ifdef Q_OS_WIN
-    WinUtils::setStartup(config->startup,
-                         config->startMinimized);
-#endif
+    Platform::instance().setAutoStart(config->startup,
+                                      config->startMinimized);
 }
 
 // Event reloads
@@ -350,10 +325,8 @@ bool MainWindow::event(QEvent *e)
     // Set window border on show
     case QEvent::Show:
     {
-#ifdef Q_OS_WIN
-        WinUtils::setWindowFrame(winId(), style());
-        WinUtils::setThrottle(false);
-#endif
+        Platform::instance().polishWindowFrame(winId(), style());
+        Platform::instance().setPowerThrottling(false);
         break;
     }
 
@@ -364,9 +337,7 @@ bool MainWindow::event(QEvent *e)
         {
             dialog->close();
         }
-#ifdef Q_OS_WIN
-        WinUtils::setThrottle(true);
-#endif
+        Platform::instance().setPowerThrottling(true);
         break;
     }
 
@@ -380,17 +351,15 @@ bool MainWindow::event(QEvent *e)
     // Set window border for child dialogs
     case QEvent::ChildAdded:
     {
-#ifdef Q_OS_WIN
         QObject *object = static_cast<QChildEvent *>(e)->child();
-        if (object->isWidgetType())
+        if (object && object->isWidgetType())
         {
             QWidget *widget = static_cast<QWidget *>(object);
             if (widget->isWindow())
             {
-                WinUtils::setWindowFrame(widget->winId(), widget->style());
+                Platform::instance().polishWindowFrame(widget->winId(), widget->style());
             }
         }
-#endif
         break;
     }
 

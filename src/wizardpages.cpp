@@ -1,8 +1,5 @@
 #include "wizardpages.h"
-
-#ifdef Q_OS_WIN
-#include "utils/winutils.h"
-#endif
+#include "platform/platform.h"
 
 #include <QBoxLayout>
 #include <QButtonGroup>
@@ -180,32 +177,26 @@ WizardPage3::~WizardPage3()
 void WizardPage3::initializePage()
 {
     qDebug() << "Installing certificate " + field(u"fileName"_s).toString();
-#ifdef Q_OS_WIN
-    auto [succeed, message, detail] = WinUtils::installCA(field(u"fileName"_s).toString());
-#else
-    auto [succeed, message, detail] = std::make_tuple(false, u"Unsupported"_s, QString());
-#endif
-    setTitle(succeed ? tr("Install succeeded") : tr("Install failed"));
-    setSubTitle(succeed ? tr("The certificate has been added to the root certificate store.")
-                        : tr("The certificate could not be added to the root certificate store."));
+    PlatformResult result = Platform::instance().installCertificate(field(u"fileName"_s).toString());
+    setTitle(result.ok ? tr("Install succeeded") : tr("Install failed"));
+    setSubTitle(result.ok ? tr("The certificate has been added to the root certificate store.")
+                          : tr("The certificate could not be added to the root certificate store."));
 
-#ifdef Q_OS_WIN
-    if (succeed && field(u"removeOldCA"_s).toBool())
+    if (result.ok && field(u"removeOldCA"_s).toBool())
     {
-        const auto [removeOk, removeMessage, removeDetail] = WinUtils::removeOldCAs();
-        if (!removeOk)
+        const PlatformResult removeResult = Platform::instance().removeOldCertificates();
+        if (!removeResult.ok)
         {
             setSubTitle(tr("The new certificate was installed, but some old certificates could not be removed."));
         }
-        message.append(u"\n"_s).append(removeMessage);
-        if (!removeDetail.isEmpty())
-            if (!detail.isEmpty())
-                detail.append(u"\n\n"_s).append(removeDetail);
+        result.message.append(u"\n"_s).append(removeResult.message);
+        if (!removeResult.detail.isEmpty())
+            if (!result.detail.isEmpty())
+                result.detail.append(u"\n\n"_s).append(removeResult.detail);
             else
-                detail = removeDetail;
+                result.detail = removeResult.detail;
     }
-#endif
 
-    findChild<QLabel *>(u"errorLabel"_s)->setText(message);
-    findChild<QLabel *>(u"detailsEdit"_s)->setText(detail);
+    findChild<QLabel *>(u"errorLabel"_s)->setText(result.message);
+    findChild<QLabel *>(u"detailsEdit"_s)->setText(result.detail);
 }

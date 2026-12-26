@@ -225,10 +225,6 @@ Please check the server port and address, and try again.</source>
         <translation>安装证书</translation>
     </message>
     <message>
-        <source>Please run QtUnblockNeteaseMusic as Administrator from context menu.</source>
-        <translation>请从右键菜单以管理员身份运行 QtUnblockNeteaseMusic。</translation>
-    </message>
-    <message>
         <source>Access denied</source>
         <translation>拒绝访问</translation>
     </message>
@@ -294,6 +290,14 @@ Please run QtUnblockNeteaseMusic as Administrator from context menu.</source>
     <message>
         <source>Failed to delete %1 from %2: %3</source>
         <translation>从 %2 删除 %1 失败：%3</translation>
+    </message>
+    <message>
+        <source>Please run QtUnblockNeteaseMusic as Administrator from context menu.</source>
+        <translation>请从右键菜单以管理员身份运行 QtUnblockNeteaseMusic。</translation>
+    </message>
+    <message>
+        <source>Not supported on this platform yet.</source>
+        <translation>当前平台暂不支持此功能。</translation>
     </message>
 </context>
 <context>
