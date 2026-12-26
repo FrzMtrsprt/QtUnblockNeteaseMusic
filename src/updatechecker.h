@@ -1,6 +1,8 @@
 #pragma once
 
-#include <QSimpleUpdater.h>
+#include <QObject>
+
+class QSimpleUpdater;
 
 class UpdateChecker : public QObject
 {

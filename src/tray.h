@@ -1,8 +1,10 @@
 #pragma once
 
-#include "mainwindow.h"
-
 #include <QSystemTrayIcon>
+
+class QAction;
+class MainWindow;
+class QMenu;
 
 class Tray : public QSystemTrayIcon
 {

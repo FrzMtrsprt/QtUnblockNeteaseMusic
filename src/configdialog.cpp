@@ -1,7 +1,8 @@
 #include "configdialog.h"
 #include "ui_configdialog.h"
 
-#include "version.h"
+#include "config/config.h"
+#include "updatechecker.h"
 
 #include <QDesktopServices>
 #include <QLocale>

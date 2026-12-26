@@ -1,10 +1,10 @@
 #pragma once
 
-#include "config/config.h"
-#include "server.h"
-
-#include <QLabel>
 #include <QMainWindow>
+
+class Config;
+class QLabel;
+class Server;
 
 QT_BEGIN_NAMESPACE
 namespace Ui

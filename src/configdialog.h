@@ -1,9 +1,9 @@
 #pragma once
 
-#include "config/config.h"
-#include "updatechecker.h"
-
 #include <QDialog>
+
+class Config;
+class UpdateChecker;
 
 namespace Ui
 {

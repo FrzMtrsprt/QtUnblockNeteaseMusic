@@ -1,6 +1,6 @@
 #pragma once
 
-#include <QWizard>
+#include <QWizardPage>
 
 class WizardPage1 : public QWizardPage
 {

@@ -1,8 +1,8 @@
 #pragma once
 
-#include "config/config.h"
-
 #include <QProcess>
+
+class Config;
 
 class Server : public QProcess
 {

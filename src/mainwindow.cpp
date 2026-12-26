@@ -1,11 +1,10 @@
 #include "mainwindow.h"
 #include "./ui_mainwindow.h"
+#include "config/config.h"
 #include "configdialog.h"
 #include "platform/platform.h"
-#include "version.h"
 #include "wizardpages.h"
 
-#include <QCloseEvent>
 #include <QDesktopServices>
 #include <QFontDatabase>
 #include <QMessageBox>

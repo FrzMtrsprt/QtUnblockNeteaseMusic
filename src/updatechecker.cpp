@@ -3,6 +3,7 @@
 #include "version.h"
 
 #include <QDebug>
+#include <QSimpleUpdater.h>
 #include <QTimer>
 
 UpdateChecker::UpdateChecker()

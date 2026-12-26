@@ -1,7 +1,7 @@
 #include "server.h"
+#include "config/config.h"
 
 #include <QDir>
-#include <QMessageBox>
 
 using namespace Qt::StringLiterals;
 

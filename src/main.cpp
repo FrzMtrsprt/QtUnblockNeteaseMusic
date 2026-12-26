@@ -1,7 +1,6 @@
 #include <QCommandLineParser>
 #include <QDir>
 #include <QLibraryInfo>
-#include <QMessageBox>
 #include <QThread>
 #include <QTimer>
 #include <QTranslator>
@@ -11,7 +10,9 @@
 #include <Windows.h>
 #endif
 
+#include "config/config.h"
 #include "mainwindow.h"
+#include "server.h"
 #include "tray.h"
 #include "updatechecker.h"
 #include "version.h"

@@ -1,4 +1,5 @@
 #include "tray.h"
+#include "mainwindow.h"
 
 #include <QMenu>
 
