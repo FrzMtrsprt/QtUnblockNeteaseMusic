@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.22)
 
 project(QtUnblockNeteaseMusic
     VERSION 1.5.3
@@ -26,11 +26,11 @@ add_subdirectory("third-party/SingleApplication")
 
 add_subdirectory("third-party/QSimpleUpdater")
 
-file(GLOB TS_FILES
+file(GLOB TS_FILES CONFIGURE_DEPENDS
     "locale/*.ts"
 )
 
-file(GLOB APP_SOURCES
+file(GLOB APP_SOURCES CONFIGURE_DEPENDS
     "src/*.cpp"
     "src/config/*.cpp"
 )
@@ -74,6 +74,15 @@ qt_add_resources(QtUnblockNeteaseMusic certs
 qt_add_translations(QtUnblockNeteaseMusic
     TS_FILES ${TS_FILES}
 )
+
+get_filename_component(QT_TRANSLATIONS_DIR "${Qt6Core_DIR}/../../../translations" ABSOLUTE)
+if(EXISTS "${QT_TRANSLATIONS_DIR}/qtbase_zh_CN.qm")
+    qt_add_resources(QtUnblockNeteaseMusic qt_base_translations
+        PREFIX "/i18n"
+        BASE "${QT_TRANSLATIONS_DIR}"
+        FILES "${QT_TRANSLATIONS_DIR}/qtbase_zh_CN.qm"
+    )
+endif()
 
 target_link_libraries(QtUnblockNeteaseMusic PRIVATE
     Qt6::Widgets

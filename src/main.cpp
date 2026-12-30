@@ -1,6 +1,9 @@
+#include <QApplication>
 #include <QCommandLineParser>
 #include <QDir>
 #include <QLibraryInfo>
+#include <QMessageBox>
+#include <QObject>
 #include <QThread>
 #include <QTimer>
 #include <QTranslator>
@@ -33,17 +36,6 @@ int main(int argc, char *argv[])
     parser.addOption(silentOption);
     parser.process(a);
 
-    if (a.isSecondary())
-    {
-#ifdef Q_OS_WIN
-        AllowSetForegroundWindow((DWORD)a.primaryPid());
-#endif
-        if (a.sendMessage(" "_ba))
-        {
-            return -1;
-        }
-    }
-
     QDir::setCurrent(QApplication::applicationDirPath());
 
     const QLocale locale = QLocale();
@@ -58,13 +50,28 @@ int main(int argc, char *argv[])
         a.installTranslator(&appTranslator);
     }
 
-    // load Qt base translations
+    // load Qt base translations (qtbase_zh_CN.qm is embedded in qrc)
     QTranslator baseTranslator;
-    // look up e.g. {current_path}/translations/qt_en.qm
-    if (baseTranslator.load(locale, u"qt"_s, u"_"_s, translationsPath) ||
+    // look up e.g. :/i18n/qtbase_zh_CN.qm or {current_path}/translations/qt_en.qm
+    if (baseTranslator.load(locale, u"qtbase"_s, u"_"_s, u":/i18n"_s) ||
+        baseTranslator.load(locale, u"qt"_s, u"_"_s, translationsPath) ||
         baseTranslator.load(locale, u"qt"_s, u"_"_s, u"translations"_s))
     {
         a.installTranslator(&baseTranslator);
+    }
+
+    if (a.isSecondary())
+    {
+#ifdef Q_OS_WIN
+        AllowSetForegroundWindow((DWORD)a.primaryPid());
+#endif
+        if (a.sendMessage(" "_ba))
+        {
+            return 0;
+        }
+        QMessageBox::warning(nullptr, QApplication::applicationName(),
+                             QObject::tr("Another instance is already running."));
+        return 1;
     }
 
     Config config;

@@ -315,6 +315,10 @@ Please run QtUnblockNeteaseMusic as Administrator from context menu.</source>
         <source>Not supported on this platform yet.</source>
         <translation>当前平台暂不支持此功能。</translation>
     </message>
+    <message>
+        <source>Another instance is already running.</source>
+        <translation>已有实例正在运行。</translation>
+    </message>
 </context>
 <context>
     <name>Server</name>
