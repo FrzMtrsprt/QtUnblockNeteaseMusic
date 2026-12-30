@@ -31,20 +31,22 @@ namespace
     QString getErrorMessage()
     {
         const DWORD dwErr = GetLastError();
-        WCHAR lpMsgBuf[0x100] = {};
-        FormatMessageW(
-            FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
+        LPWSTR lpMsg = nullptr;
+        const DWORD cchMsg = FormatMessageW(
+            FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_IGNORE_INSERTS | FORMAT_MESSAGE_FROM_SYSTEM,
             NULL, dwErr,
             LANG_USER_DEFAULT,
-            lpMsgBuf, _countof(lpMsgBuf),
+            reinterpret_cast<LPWSTR>(&lpMsg), 0,
             NULL);
-        lpMsgBuf[_countof(lpMsgBuf) - 1] = L'\0';
-        StrTrimW(lpMsgBuf, L" \t\r\n");
+        QString msg;
+        if (lpMsg)
+        {
+            msg = QString::fromWCharArray(lpMsg, cchMsg).trimmed();
+            LocalFree(lpMsg);
+        }
         WCHAR errCode[16] = {};
-        StringCchPrintfW(errCode, _countof(errCode), L"0x%08lx", static_cast<unsigned long>(dwErr));
-        return QObject::tr("Error %1: %2")
-            .arg(QString::fromWCharArray(errCode),
-                 QString::fromWCharArray(lpMsgBuf));
+        StringCchPrintfW(errCode, _countof(errCode), L"0x%08lx", dwErr);
+        return QObject::tr("Error %1: %2").arg(QString::fromWCharArray(errCode), msg);
     }
 
     bool setVisualStyleToWindow(const HWND &hWnd, const bool &enable)
@@ -125,7 +127,7 @@ bool WindowsPlatform::isSystemProxy(const QString &host, const quint16 port) con
         {
             result = (options[0].Value.dwValue & PROXY_TYPE_PROXY) &&
                      options[1].Value.pszValue != nullptr &&
-                     lstrcmpW(options[1].Value.pszValue, proxy_server) == 0;
+                     CompareStringOrdinal(options[1].Value.pszValue, -1, proxy_server, -1, TRUE) == CSTR_EQUAL;
         }
     }
     else
@@ -309,17 +311,9 @@ PlatformResult WindowsPlatform::removeOldCertificates()
                 }
                 else
                 {
-                    WCHAR hexThumbprint[64] = {};
-                    DWORD cchHex = _countof(hexThumbprint);
-                    CryptBinaryToStringW(
-                        reinterpret_cast<const BYTE *>(sha1.constData()),
-                        static_cast<DWORD>(sha1.size()),
-                        CRYPT_STRING_HEX | CRYPT_STRING_NOCRLF,
-                        hexThumbprint, &cchHex);
                     allOk = false;
-                    errorLines << QObject::tr("Failed to delete %1 from %2: %3")
-                                      .arg(QString::fromWCharArray(hexThumbprint),
-                                           storeName, getErrorMessage());
+                    errorLines << QObject::tr("Failed to delete certificate from %1: %2")
+                                      .arg(storeName, getErrorMessage());
                     // pCert has been freed even on failure; stop searching this thumbprint
                     break;
                 }
@@ -338,18 +332,16 @@ PlatformResult WindowsPlatform::removeOldCertificates()
 void WindowsPlatform::polishWindowFrame(const WId windowId, const QStyle *style)
 {
     const HWND hWnd = reinterpret_cast<HWND>(windowId);
-    const QByteArray szTheme = style->name().toUtf8();
-    const bool bClassic = lstrcmpiA(szTheme, "Windows") == 0;
 
-    static QSet<HWND> classicDisabledWindows;
-    if (bClassic)
+    static QSet<HWND> vsDisabledWindows;
+    if (style->name() == u"windows"_s)
     {
         if (setVisualStyleToWindow(hWnd, false))
         {
-            classicDisabledWindows.insert(hWnd);
+            vsDisabledWindows.insert(hWnd);
         }
     }
-    else if (classicDisabledWindows.remove(hWnd))
+    else if (vsDisabledWindows.remove(hWnd))
     {
         setVisualStyleToWindow(hWnd, true);
     }
@@ -357,13 +349,13 @@ void WindowsPlatform::polishWindowFrame(const WId windowId, const QStyle *style)
 
 void WindowsPlatform::setPowerThrottling(const bool enable)
 {
-    HANDLE hProcess = GetCurrentProcess();
-    SetProcessInformation(
-        hProcess,
-        ProcessPowerThrottling,
-        enable ? &Throttle : &Unthrottle,
-        sizeof(PROCESS_POWER_THROTTLING_STATE));
-    SetPriorityClass(
-        hProcess,
-        enable ? IDLE_PRIORITY_CLASS : NORMAL_PRIORITY_CLASS);
+    if (!SetProcessInformation(
+            GetCurrentProcess(),
+            ProcessPowerThrottling,
+            enable ? &Throttle : &Unthrottle,
+            sizeof(PROCESS_POWER_THROTTLING_STATE)))
+    {
+        qWarning("%s: Unable to set process power throttling (error %lu).",
+                 __FUNCTION__, static_cast<unsigned long>(GetLastError()));
+    }
 }

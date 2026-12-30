@@ -385,6 +385,13 @@ bool MainWindow::event(QEvent *e)
         break;
     }
 
+    // Enable power throttling whenever hidden (Esc, tray toggle, or close)
+    case QEvent::Hide:
+    {
+        Platform::instance().setPowerThrottling(true);
+        break;
+    }
+
     // Close all child dialogs on close
     case QEvent::Close:
     {
@@ -392,7 +399,6 @@ bool MainWindow::event(QEvent *e)
         {
             dialog->close();
         }
-        Platform::instance().setPowerThrottling(true);
         break;
     }
 

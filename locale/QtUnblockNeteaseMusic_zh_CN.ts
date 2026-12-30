@@ -304,8 +304,8 @@ Please run QtUnblockNeteaseMusic as Administrator from context menu.</source>
         <translation>无法打开 %1：%2</translation>
     </message>
     <message>
-        <source>Failed to delete %1 from %2: %3</source>
-        <translation>从 %2 删除 %1 失败：%3</translation>
+        <source>Failed to delete certificate from %1: %2</source>
+        <translation>从 %1 删除证书失败：%2</translation>
     </message>
     <message>
         <source>Please run QtUnblockNeteaseMusic as Administrator from context menu.</source>
