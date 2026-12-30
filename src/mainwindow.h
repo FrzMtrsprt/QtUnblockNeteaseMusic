@@ -40,6 +40,7 @@ private:
     QLabel *statusLabel;
 
     void setTheme(const QString &theme);
+    void setColorScheme(const QString &scheme);
     bool event(QEvent *e);
     void loadSettings();
     void updateSettings();

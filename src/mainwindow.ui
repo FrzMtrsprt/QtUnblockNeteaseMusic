@@ -267,7 +267,13 @@
       <string>&amp;Theme</string>
      </property>
     </widget>
+    <widget class="QMenu" name="menuColorScheme">
+     <property name="title">
+      <string>&amp;Color Scheme</string>
+     </property>
+    </widget>
     <addaction name="menuTheme"/>
+    <addaction name="menuColorScheme"/>
    </widget>
    <widget class="QMenu" name="menuAdvanced">
     <property name="title">

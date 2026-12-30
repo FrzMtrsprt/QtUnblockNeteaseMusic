@@ -5,12 +5,15 @@
 #include "platform/platform.h"
 #include "wizardpages.h"
 
+#include <QActionGroup>
 #include <QDesktopServices>
 #include <QFontDatabase>
+#include <QGuiApplication>
 #include <QMessageBox>
 #include <QRegularExpression>
 #include <QStyle>
 #include <QStyleFactory>
+#include <QStyleHints>
 #include <QTimer>
 
 using namespace Qt::StringLiterals;
@@ -36,13 +39,34 @@ MainWindow::MainWindow(Config *config)
     connect(ui->strictCheckBox, &QCheckBox::checkStateChanged, this, &MainWindow::on_strictChanged);
 
     // setup theme menu
+    QActionGroup *themeGroup = new QActionGroup(this);
+    themeGroup->setExclusive(true);
     for (const QString &style : QStyleFactory::keys())
     {
         // reference: https://stackoverflow.com/a/45265455
         QAction *action = ui->menuTheme->addAction(style);
+        action->setCheckable(true);
+        action->setData(style);
+        themeGroup->addAction(action);
         connect(action, &QAction::triggered, this, [this, style]
                 { setTheme(style); });
     }
+
+    // setup color scheme menu
+    QActionGroup *colorSchemeGroup = new QActionGroup(this);
+    colorSchemeGroup->setExclusive(true);
+    const auto addSchemeAction = [this, colorSchemeGroup](const QString &key, const QString &label)
+    {
+        QAction *action = ui->menuColorScheme->addAction(label);
+        action->setCheckable(true);
+        action->setData(key);
+        colorSchemeGroup->addAction(action);
+        connect(action, &QAction::triggered, this, [this, key]
+                { setColorScheme(key); });
+    };
+    addSchemeAction(u"light"_s, tr("Light"));
+    addSchemeAction(u"dark"_s, tr("Dark"));
+    addSchemeAction(u"system"_s, tr("Follow System"));
 
     loadSettings();
     applySettings();
@@ -60,10 +84,42 @@ void MainWindow::setTheme(const QString &theme)
     {
         Platform::instance().polishWindowFrame(winId(), style);
         QApplication::setStyle(style);
-        QStringList({u"macOS"_s, u"windows11"_s, u"windowsvista"_s}).contains(theme)
-            // Do not set palette for native styles
-            ? QApplication::setPalette(QPalette())
-            : QApplication::setPalette(style->standardPalette());
+        QApplication::setPalette(theme == u"Windows"_s
+                                     ? style->standardPalette()
+                                     : QPalette());
+
+        config->theme = theme;
+        for (QAction *action : ui->menuTheme->actions())
+        {
+            if (action->data().isValid())
+            {
+                action->setChecked(action->data().toString() == theme);
+            }
+        }
+    }
+}
+
+void MainWindow::setColorScheme(const QString &scheme)
+{
+    Qt::ColorScheme qtScheme = Qt::ColorScheme::Unknown;
+    if (scheme == u"light"_s)
+    {
+        qtScheme = Qt::ColorScheme::Light;
+    }
+    else if (scheme == u"dark"_s)
+    {
+        qtScheme = Qt::ColorScheme::Dark;
+    }
+
+    QGuiApplication::styleHints()->setColorScheme(qtScheme);
+
+    config->colorScheme = scheme;
+    for (QAction *action : ui->menuColorScheme->actions())
+    {
+        if (action->data().isValid())
+        {
+            action->setChecked(action->data().toString() == scheme);
+        }
     }
 }
 
@@ -271,6 +327,7 @@ void MainWindow::loadSettings()
     ui->strictCheckBox->setChecked(config->params[Param::Strict].value<bool>());
     ui->debugCheckBox->setChecked(config->debugInfo);
     setTheme(config->theme);
+    setColorScheme(config->colorScheme);
 
     qDebug("Load settings done");
 }
@@ -292,7 +349,6 @@ void MainWindow::updateSettings()
     config->params[Param::Sources].setValue(ui->sourceEdit->toPlainText().split(sep, Qt::SkipEmptyParts));
     config->params[Param::Strict].setValue(ui->strictCheckBox->isChecked());
     config->debugInfo = ui->debugCheckBox->isChecked();
-    config->theme = QApplication::style()->name();
 
     // write settings from variables into file
     config->writeSettings();
@@ -347,14 +403,15 @@ bool MainWindow::event(QEvent *e)
         break;
     }
 
-    // Set window border for child dialogs
+    // Set window border for child dialogs, skipping popups/menus/tooltips
     case QEvent::ChildAdded:
     {
         QObject *object = static_cast<QChildEvent *>(e)->child();
         if (object && object->isWidgetType())
         {
             QWidget *widget = static_cast<QWidget *>(object);
-            if (widget->isWindow())
+            if (widget->isWindow() &&
+                (widget->windowType() == Qt::Window || widget->windowType() == Qt::Dialog))
             {
                 Platform::instance().polishWindowFrame(widget->winId(), widget->style());
             }

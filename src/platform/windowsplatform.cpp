@@ -2,6 +2,7 @@
 
 #include <QFile>
 #include <QObject>
+#include <QSet>
 #include <QStyle>
 #include <QStringList>
 
@@ -340,11 +341,18 @@ void WindowsPlatform::polishWindowFrame(const WId windowId, const QStyle *style)
     const QByteArray szTheme = style->name().toUtf8();
     const bool bClassic = lstrcmpiA(szTheme, "Windows") == 0;
 
-    qDebug("Setting %s window frame for theme \"%s\"",
-           bClassic ? "classic" : "normal",
-           szTheme.data());
-
-    setVisualStyleToWindow(hWnd, !bClassic);
+    static QSet<HWND> classicDisabledWindows;
+    if (bClassic)
+    {
+        if (setVisualStyleToWindow(hWnd, false))
+        {
+            classicDisabledWindows.insert(hWnd);
+        }
+    }
+    else if (classicDisabledWindows.remove(hWnd))
+    {
+        setVisualStyleToWindow(hWnd, true);
+    }
 }
 
 void WindowsPlatform::setPowerThrottling(const bool enable)

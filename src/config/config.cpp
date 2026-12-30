@@ -41,6 +41,7 @@ void Config::readSettings()
     startMinimized = value("startMinimized").value<bool>();
     checkUpdate = value("checkUpdate").value<bool>();
     theme = value("theme").value<QString>();
+    colorScheme = value("colorScheme", u"system"_s).value<QString>();
     debugInfo = value("debugInfo").value<bool>();
 
     other = value("other").value<QStringList>();
@@ -58,6 +59,7 @@ void Config::writeSettings()
     setValue("startMinimized", startMinimized);
     setValue("checkUpdate", checkUpdate);
     setValue("theme", theme);
+    setValue("colorScheme", colorScheme);
     setValue("debugInfo", debugInfo);
 
     setValue("other", other);

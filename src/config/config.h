@@ -16,6 +16,7 @@ public:
     bool startMinimized;
     bool checkUpdate;
     QString theme;
+    QString colorScheme;
     bool debugInfo;
 
     QStringList other;
